@@ -26,6 +26,7 @@ import { QuickAddModal } from './components/QuickAddModal';
 import { getNextOccurrenceForDay } from './utils/calendar';
 import { playReminderTone } from './utils/sound';
 import { createUniqueId, dedupeWorkspace } from './utils/ids';
+import { OfflineIndicator, PWAInstallButton } from './added-parts/pwa/PWAInstallBanner';
 
 const LOCAL_STORAGE_KEY = 'lectura_workspace_v1';
 
@@ -335,12 +336,24 @@ export default function App() {
 
   const handleRecordAttempt = (deckId: string, attempt: QuizAttempt) => {
     hasUserMutatedRef.current = true;
+    const deck = workspace.decks.find((d) => d.id === deckId);
     setWorkspace((prev) => ({
       ...prev,
       decks: prev.decks.map((d) =>
         d.id === deckId ? { ...d, attempts: [...d.attempts, attempt] } : d
       ),
     }));
+    if (!workspace.settings.privacy.localOnlyMode) {
+      fetch('/api/activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'quiz_completed',
+          summary: `Completed "${deck?.title || 'Slide Quiz'}": ${attempt.score}/${attempt.total} (${attempt.percentage}%)`,
+          courseCode: deck?.courseCode,
+        }),
+      }).catch(() => {});
+    }
   };
 
   const handleToggleCardMastered = (deckId: string, cardId: string) => {
@@ -420,6 +433,8 @@ export default function App() {
     empty.decks = [];
     empty.events = [];
     empty.feedback = [];
+    empty.wrongAnswerReports = [];
+    empty.activityLog = [];
     localStorage.removeItem(LOCAL_STORAGE_KEY);
     setWorkspace(empty);
   };
@@ -552,7 +567,18 @@ export default function App() {
       <footer className="border-t border-slate-200 dark:border-slate-800/80 py-5 mt-8">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <span>Lectura Academic Workspace</span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <PWAInstallButton compact />
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSection('insights');
+                setActiveTab('settings');
+              }}
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors"
+            >
+              Activity &amp; Admin Stats
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -582,6 +608,8 @@ export default function App() {
         onClose={() => setIsQuickAddOpen(false)}
         onNavigate={(tab) => setActiveTab(tab)}
       />
+
+      <OfflineIndicator />
 
       {/* Quiet Toast Feedback */}
       {toast && (

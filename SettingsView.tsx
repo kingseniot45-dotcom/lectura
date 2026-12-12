@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Activity,
   Bell,
   Download,
   Lock,
@@ -24,6 +25,8 @@ import type {
 } from '../types';
 import { playReminderTone } from '../utils/sound';
 import { parseJsonSafe } from '../utils/http';
+import { AdminInsightsPanel } from '../added-parts/admin/AdminInsightsPanel';
+import { PWAInstallButton } from '../added-parts/pwa/PWAInstallBanner';
 
 interface SettingsViewProps {
   workspace: WorkspaceState;
@@ -170,13 +173,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <section aria-labelledby="settings-heading" className="space-y-6">
       {/* Header */}
-      <div className="pb-6 border-b border-slate-200 dark:border-slate-800/80 space-y-1.5">
-        <h1 id="settings-heading" className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Settings, Privacy & Admin Feedback
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Configure dark-mode readability, notification preferences, data privacy controls, and direct administrator feedback.
-        </p>
+      <div className="pb-6 border-b border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 id="settings-heading" className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            Settings, Privacy & Admin Feedback
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Configure dark-mode readability, notification preferences, data privacy controls, and direct administrator feedback.
+          </p>
+        </div>
+        <PWAInstallButton />
       </div>
 
       {/* Settings Sub-Navigation */}
@@ -190,6 +196,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             { id: 'preferences', label: 'Appearance & Notifications', icon: Bell },
             { id: 'privacy', label: 'Privacy Options', icon: Shield },
             { id: 'feedback', label: 'Feedback & Bug Reports', icon: MessageSquare },
+            { id: 'insights', label: 'Activity & Admin Stats', icon: Activity },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -809,6 +816,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* SECTION 4: ACTIVITY LOG, WRONG-ANSWER REPORTS & ADMIN STATS */}
+      {activeSection === 'insights' && <AdminInsightsPanel onNotify={onNotify} />}
     </section>
   );
 };
