@@ -1,0 +1,6 @@
+{
+  "name": "Lectura",
+  "description": "Dark-first academic planner with lecture timetables, AI slide-to-quiz flashcards, Outlook and Calendar reminders, privacy controls, and administrator feedback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
