@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   FileUp,
+  Flag,
   Layers,
   Plus,
   RotateCcw,
@@ -28,6 +29,9 @@ import {
 import { readUploadedFile } from '../utils/fileReader';
 import { createUniqueId } from '../utils/ids';
 import { parseJsonSafe } from '../utils/http';
+import { CourseAssistantPanel } from '../added-parts/learning/CourseAssistantPanel';
+import { ExplainCardPanel } from '../added-parts/learning/ExplainCardPanel';
+import { WrongAnswerModal } from '../added-parts/reports/WrongAnswerModal';
 
 interface SlideQuizViewProps {
   decks: SlideDeck[];
@@ -90,6 +94,7 @@ export const SlideQuizView: React.FC<SlideQuizViewProps> = ({
   const [newOpts, setNewOpts] = useState(['', '', '', '']);
   const [newCorrectIdx, setNewCorrectIdx] = useState(0);
   const [newExplanation, setNewExplanation] = useState('');
+  const [reportingCard, setReportingCard] = useState<QuizCard | null>(null);
 
   useEffect(() => {
     if (focusedDeckId) {
@@ -968,40 +973,62 @@ export const SlideQuizView: React.FC<SlideQuizViewProps> = ({
                       )}
 
                       {/* Hint / Explanation Footer */}
-                      <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800">
-                        <div className="text-xs text-slate-600 dark:text-slate-400 max-w-lg">
-                          {selectedOption !== null ? (
-                            <span className="text-slate-700 dark:text-slate-300">
-                              {currentCard.explanation}
-                            </span>
-                          ) : showHint ? (
-                            <span>Hint: {currentCard.hint}</span>
-                          ) : (
+                      <div className="pt-3 space-y-3 border-t border-slate-200 dark:border-slate-800">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="text-xs text-slate-600 dark:text-slate-400 max-w-lg">
+                            {selectedOption !== null ? (
+                              <span className="text-slate-700 dark:text-slate-300">
+                                {currentCard.explanation}
+                              </span>
+                            ) : showHint ? (
+                              <span>Hint: {currentCard.hint}</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setShowHint(true)}
+                                className="text-sky-600 dark:text-sky-400 hover:underline font-medium"
+                              >
+                                Show recall hint
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-auto">
                             <button
                               type="button"
-                              onClick={() => setShowHint(true)}
-                              className="text-sky-600 dark:text-sky-400 hover:underline font-medium"
+                              onClick={() => setReportingCard(currentCard)}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors whitespace-nowrap"
                             >
-                              Show recall hint
+                              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Report Wrong Answer</span>
                             </button>
-                          )}
+
+                            {(selectedOption !== null || (studyMode === 'flip' && flipRevealed)) && (
+                              <button
+                                type="button"
+                                onClick={handleNextCard}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors"
+                              >
+                                <span>
+                                  {cardIndex + 1 === activeDeck.cards.length
+                                    ? studyMode === 'quiz'
+                                      ? 'Finish & View Score'
+                                      : 'Complete Review'
+                                    : 'Next Card'}
+                                </span>
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {(selectedOption !== null || (studyMode === 'flip' && flipRevealed)) && (
-                          <button
-                            type="button"
-                            onClick={handleNextCard}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors shrink-0 self-end sm:self-auto"
-                          >
-                            <span>
-                              {cardIndex + 1 === activeDeck.cards.length
-                                ? studyMode === 'quiz'
-                                  ? 'Finish & View Score'
-                                  : 'Complete Review'
-                                : 'Next Card'}
-                            </span>
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
+                          <ExplainCardPanel
+                            card={currentCard}
+                            courseCode={activeDeck.courseCode}
+                            selectedOption={selectedOption}
+                            aiEnabled={settings.privacy.aiProcessingConsent}
+                          />
                         )}
                       </div>
                     </div>
@@ -1299,10 +1326,28 @@ export const SlideQuizView: React.FC<SlideQuizViewProps> = ({
                   ))}
                 </div>
               </div>
+
+              {/* AI Course Q&A Tutor */}
+              <CourseAssistantPanel
+                activeDeck={activeDeck}
+                lectures={lectures}
+                aiEnabled={settings.privacy.aiProcessingConsent}
+                onNotify={onNotify}
+              />
             </div>
           )}
         </div>
       </div>
+
+      {activeDeck && reportingCard && (
+        <WrongAnswerModal
+          isOpen={Boolean(reportingCard)}
+          deck={activeDeck}
+          card={reportingCard}
+          onClose={() => setReportingCard(null)}
+          onNotify={onNotify}
+        />
+      )}
     </section>
   );
 };

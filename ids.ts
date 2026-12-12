@@ -87,6 +87,8 @@ export function dedupeWorkspace(state: WorkspaceState): WorkspaceState {
     events,
     decks,
     feedback,
+    wrongAnswerReports: Array.isArray(state.wrongAnswerReports) ? state.wrongAnswerReports : [],
+    activityLog: Array.isArray(state.activityLog) ? state.activityLog : [],
     settings,
   };
 }
